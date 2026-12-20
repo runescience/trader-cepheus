@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Trader Joe</title>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+<header>
+  <h1>🚀 Free Trader Joe</h1>
+  <nav class="top-nav">
+    <button class="top-nav-btn active" data-page="page-ship">Play</button>
+    <button class="top-nav-btn" data-page="page-log">Log</button>
+    <button class="top-nav-btn" data-page="page-other">Ship</button>
+    <button class="top-nav-btn" data-page="page-oracle">Oracle</button>
+    <button class="top-nav-btn" id="btn-reset-all" style="margin-left:16px;color:#8b1a1a;border-color:#8b1a1a">Reset All</button>
+  </nav>
+</header>
+
+<!-- Context menu (hex map) -->
+<div id="ctx-menu">
+  <div id="ctx-colors"></div>
+  <div class="ctx-sep"></div>
+  <button id="ctx-roll-discover">🎲 Roll Sector Scan</button>
+  <button id="ctx-note">✏ Add / Edit Label</button>
+  <button id="ctx-clear" class="ctx-danger">✕ Clear Sector</button>
+</div>
+<input id="hex-note-input" maxlength="10" placeholder="label…">
+
+<!-- ═══════════════════════════════════════════════════════════════
+     PAGE 1 — SHIP / PLAY
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="page-ship" class="page active">
+  <div class="app-layout">
+
+    <!-- LEFT COLUMN -->
+    <div class="col-left">
+
+      <!-- Quarter-Day Tracker -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>⏱ Watch Tracker</h2>
+          <span id="qd-day-label" class="text-muted" style="font-size:0.7rem"></span>
+        </div>
+        <div class="panel-body">
+          <div class="qd-slots">
+            <div class="qd-slot" id="qd-0">Watch 1</div>
+            <div class="qd-slot" id="qd-1">Watch 2</div>
+            <div class="qd-slot" id="qd-2">Watch 3</div>
+            <div class="qd-slot" id="qd-3">Watch 4</div>
+          </div>
+          <div class="flex-gap" style="margin-top:10px;align-items:center;flex-wrap:wrap">
+            <label class="cs-label" style="flex-direction:row;align-items:center;gap:6px;font-size:0.7rem">Action:
+              <select class="cs-input" id="qd-action" style="width:auto">
+                <option value="travel">Travel / Jump</option>
+                <option value="explore">Explore / Scan</option>
+                <option value="trade">Trade</option>
+                <option value="repair">Repair</option>
+                <option value="rest">Rest / Standby</option>
+              </select>
+            </label>
+            <button class="btn btn-primary btn-sm" id="btn-qd-advance">▶ Advance Watch</button>
+            <button class="btn btn-sm" id="btn-qd-reset">Reset Day</button>
+          </div>
+          <div id="qd-result" class="result-card" style="display:none;margin-top:8px"></div>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-sm" onclick="globalSave()">💾 Save Game</button>
+            <button class="btn btn-sm" onclick="globalLoad()">📂 Load Game</button>
+            <span class="text-muted" style="font-size:0.72rem">📍 <span id="current-hex-label">—</span></span>
+            <span id="global-save-warn" style="color:var(--danger);font-size:0.75rem"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Supply Tracker -->
+      <div class="panel">
+        <div class="panel-header"><h2>⛽ Ship Supplies</h2></div>
+        <div class="panel-body">
+          <div class="rt-grid">
+            <div class="rt-block">
+              <div class="rt-label">Fuel</div>
+              <div class="rt-controls">
+                <button class="btn btn-sm" onclick="supplyAdjust('fuel',-1)">−</button>
+                <span id="rt-fuel" class="rt-val">10</span>
+                <button class="btn btn-sm" onclick="supplyAdjust('fuel',1)">+</button>
+              </div>
+              <div id="rt-fuel-warn" class="rt-warn"></div>
+            </div>
+            <div class="rt-block">
+              <div class="rt-label">Rations</div>
+              <div class="rt-controls">
+                <button class="btn btn-sm" onclick="supplyAdjust('rations',-1)">−</button>
+                <span id="rt-rations" class="rt-val">10</span>
+                <button class="btn btn-sm" onclick="supplyAdjust('rations',1)">+</button>
+              </div>
+              <div id="rt-rations-warn" class="rt-warn"></div>
+            </div>
+            <div class="rt-block">
+              <div class="rt-label">Credits</div>
+              <div class="rt-controls">
+                <input id="rt-credits" class="rt-credits-input" type="number" min="0" step="1" onchange="supplySetCredits(+this.value)">
+              </div>
+              <div id="rt-credits-warn" class="rt-warn"></div>
+            </div>
+          </div>
+          <p class="text-muted" style="margin-top:8px">Travel consumes 1 fuel + 1 ration per watch. Edit credits directly.</p>
+        </div>
+      </div>
+
+      <!-- Overland / Space Travel Rolls -->
+      <div class="panel">
+        <div class="panel-header"><h2>🌌 Travel Rolls</h2></div>
+        <div class="panel-body">
+          <div class="tabs">
+            <button class="tab-btn" data-tab="tab-scan">Sector Scan</button>
+            <button class="tab-btn" data-tab="tab-reaction">Reaction</button>
+            <button class="tab-btn" data-tab="tab-mishap">Mishap</button>
+          </div>
+
+          <div id="tab-scan" class="tab-pane">
+            <p class="text-muted">Roll when entering a new sector or spending a watch scanning.</p>
+            <div class="flex-gap mt-2">
+              <button class="btn btn-primary" id="btn-hex-discover">Roll D66 Sector Scan</button>
+            </div>
+            <div id="hex-discover-result" class="result-card" style="display:none"></div>
+            <hr class="divider">
+            <table class="terrain-table">
+              <thead><tr><th>Roll</th><th>Result</th><th>Detail</th></tr></thead>
+              <tbody>
+                <tr><td>11–24</td><td>Empty Space</td><td>Void, debris, or background radiation</td></tr>
+                <tr><td>25–34</td><td>Signal / Contact</td><td>Beacon, transmission, or unknown transponder</td></tr>
+                <tr><td>35–44</td><td>Hazard</td><td>Asteroid cluster, ion storm, or gravity well</td></tr>
+                <tr><td>45–54</td><td>Encounter</td><td>Patrol, pirate, merchant, or refugee vessel</td></tr>
+                <tr><td>55–66</td><td>Discovery</td><td>Derelict, station, artifact, or jump point</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="tab-reaction" class="tab-pane">
+            <p class="text-muted">Roll when hailing or intercepted by another vessel.</p>
+            <div class="flex-gap mt-2">
+              <button class="btn btn-primary" id="btn-reaction">Roll D66 Reaction</button>
+            </div>
+            <div id="reaction-result" class="result-card mt-2" style="display:none"></div>
+            <hr class="divider">
+            <table class="terrain-table">
+              <thead><tr><th>Roll</th><th>Result</th><th>Detail</th></tr></thead>
+              <tbody>
+                <tr><td>11–14</td><td>Hostile</td><td>Opens fire or demands surrender</td></tr>
+                <tr><td>15–24</td><td>Suspicious</td><td>Weapons hot, demanding ID and manifest</td></tr>
+                <tr><td>25–36</td><td>Wary</td><td>Keeps distance, willing to talk on comms</td></tr>
+                <tr><td>41–52</td><td>Neutral</td><td>Ignores you unless you hail first</td></tr>
+                <tr><td>53–62</td><td>Friendly</td><td>Shares nav data, intel, or trade goods</td></tr>
+                <tr><td>63–66</td><td>Helpful</td><td>Offers escort, docking codes, or a job</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="tab-mishap" class="tab-pane">
+            <p class="text-muted">Roll when navigation check fails.</p>
+            <div class="flex-gap mt-2">
+              <button class="btn btn-primary" id="btn-mishap">Roll D6 Mishap</button>
+            </div>
+            <div id="mishap-result" class="result-card mt-2" style="display:none"></div>
+            <hr class="divider">
+            <table class="terrain-table">
+              <thead><tr><th>D6</th><th>Mishap</th></tr></thead>
+              <tbody id="mishap-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end col-left -->
+
+    <!-- RIGHT COLUMN -->
+    <div class="col-right">
+
+      <!-- Sector Hex Map -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🗺 Sector Map <span id="hex-active-label" style="font-size:0.7rem;font-weight:normal;color:var(--gold);margin-left:6px"></span></h2>
+          <div class="flex-gap">
+            <button class="btn btn-sm" id="btn-hex-roll-d66">Roll D66</button>
+            <span id="hex-roll-result" style="font-family:monospace;font-size:0.8rem;color:var(--gold)"></span>
+            <button class="btn btn-sm" id="btn-hex-clear-all">Clear All</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <label class="cs-label" style="flex-direction:row;align-items:center;gap:6px;font-size:0.7rem;margin:0">Region:
+              <select class="cs-input" id="hex-region-select" style="width:auto" onchange="hexSetRegion(this.value)">
+                <option value="deep">Deep Space</option>
+                <option value="nebula">Nebula</option>
+                <option value="asteroid">Asteroid Belt</option>
+              </select>
+            </label>
+            <span class="text-muted">Right-click any sector to mark, label, or roll a scan.</span>
+          </div>
+          <div style="overflow-x:auto">
+            <canvas id="hex-canvas"></canvas>
+          </div>
+          <div id="hex-legend" class="hex-legend"></div>
+          <!-- Sector journal -->
+          <div id="hex-journal" style="display:none;margin-top:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span id="hex-journal-title" style="font-size:0.75rem;font-weight:bold;color:var(--ink)"></span>
+              <button class="btn btn-sm" onclick="document.getElementById('hex-journal').style.display='none'">✕</button>
+            </div>
+            <div id="hex-journal-entries" class="log-waterfall scroll-area" style="max-height:180px"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end col-right -->
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     PAGE 2 — LOG
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="page-log" class="page">
+  <div class="app-layout" style="grid-template-columns:1fr 1fr">
+
+    <!-- Session Log -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>📋 Session Log</h2>
+        <button class="btn btn-sm" id="btn-log-clear">Clear</button>
+      </div>
+      <div class="panel-body">
+        <div id="ftj-log-list" class="log-waterfall scroll-area"></div>
+      </div>
+    </div>
+
+    <!-- Thread Tracker -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>🧵 Plot Threads</h2>
+        <button class="btn btn-sm" id="btn-thread-clear-resolved">Clear Resolved</button>
+      </div>
+      <div class="panel-body">
+        <!-- Quick-add from roll buttons -->
+        <div id="thread-quick-form" style="display:none;margin-bottom:10px">
+          <div class="result-card" style="display:flex;flex-direction:column;gap:6px">
+            <input id="thread-form-name" class="cs-input" placeholder="Thread name…" maxlength="60">
+            <input id="thread-form-desc" class="cs-input" placeholder="Detail / hook…" maxlength="120">
+            <div class="flex-gap">
+              <button class="btn btn-primary btn-sm" id="btn-thread-form-add">Add Thread</button>
+              <button class="btn btn-sm" id="btn-thread-form-cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+        <!-- Manual add -->
+        <div class="flex-gap" style="margin-bottom:10px">
+          <input id="thread-name-input" class="cs-input" placeholder="New thread name…" style="flex:1" maxlength="60">
+          <button class="btn btn-sm btn-primary" id="btn-thread-add">+ Add</button>
+        </div>
+        <div id="ftj-thread-list" class="scroll-area" style="max-height:520px"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     PAGE 3 — OTHER
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="page-other" class="page">
+  <div class="app-layout" style="grid-template-columns:1fr 1fr">
+
+    <!-- Derelict Generator -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>💀 Derelict Generator</h2>
+        <div class="flex-gap">
+          <select class="cs-input" id="derelict-type-select" style="font-size:0.72rem;width:auto">
+            <option value="">— type —</option>
+            <option value="Derelict Ship">Derelict Ship</option>
+            <option value="Uncharted Station">Uncharted Station</option>
+            <option value="Abandoned Colony">Abandoned Colony</option>
+            <option value="Black Site">Black Site</option>
+            <option value="Alien Artifact">Alien Artifact</option>
+            <option value="Jump Point">Jump Point</option>
+          </select>
+          <button class="btn btn-primary btn-sm" id="btn-gen-derelict">Generate</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <!-- Saved list -->
+        <div id="derelict-saved-list" class="scroll-area" style="max-height:200px;margin-bottom:10px"></div>
+        <hr class="divider">
+        <!-- Current output -->
+        <div id="derelict-output" class="scroll-area" style="max-height:480px"></div>
+      </div>
+    </div>
+
+    <!-- Placeholder for Phase 4 -->
+    <div class="panel">
+      <div class="panel-header"><h2>⚙ Ship &amp; Crew</h2></div>
+      <div class="panel-body">
+        <div class="tabs">
+          <button class="tab-btn" data-tab="tab-ship">Ship</button>
+          <button class="tab-btn" data-tab="tab-crew">Crew</button>
+          <button class="tab-btn" data-tab="tab-cargo">Cargo</button>
+
+        </div>
+
+        <!-- Ship Stats -->
+        <div id="tab-ship" class="tab-pane">
+          <div class="ship-stat-grid">
+            <label class="cs-label">Ship Name
+              <input id="ship-name" class="cs-input" placeholder="e.g. Free Trader Joe">
+            </label>
+            <label class="cs-label">Hull
+              <div style="display:flex;gap:4px;align-items:center">
+                <button class="btn btn-sm" onclick="shipAdjust('hull',-1)">−</button>
+                <input id="ship-hull" class="cs-input" type="number" min="0" style="width:48px;text-align:center">
+                <span class="text-muted">/</span>
+                <input id="ship-hullMax" class="cs-input" type="number" min="1" style="width:48px;text-align:center">
+                <button class="btn btn-sm" onclick="shipAdjust('hull',1)">+</button>
+              </div>
+              <div id="ship-hull-warn" class="rt-warn"></div>
+            </label>
+            <label class="cs-label">Drive Rating
+              <input id="ship-drive" class="cs-input" type="number" min="1" max="6">
+            </label>
+            <label class="cs-label">Weapons
+              <input id="ship-weapons" class="cs-input" type="number" min="0">
+            </label>
+            <label class="cs-label">Cargo Capacity
+              <input id="ship-cargo" class="cs-input" type="number" min="0">
+            </label>
+          </div>
+        </div>
+
+        <!-- Crew Roster -->
+        <div id="tab-crew" class="tab-pane">
+          <div id="crew-list" class="scroll-area" style="max-height:300px;margin-bottom:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+          <div class="flex-gap" style="align-items:center;flex-wrap:wrap">
+            <input id="crew-add-name" class="cs-input" placeholder="Name" style="flex:1;min-width:80px">
+            <select id="crew-add-role" class="cs-input" style="width:auto">
+              <option>Captain</option><option>Pilot</option><option>Engineer</option>
+              <option>Medic</option><option>Gunner</option><option>Trader</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="btn-crew-add">+ Add</button>
+          </div>
+          <div class="flex-gap" style="margin-top:8px;align-items:center">
+            <button class="btn btn-sm" id="btn-crew-defaults">+ Default Crew</button>
+            <button class="btn btn-sm" id="btn-crew-save">↓ Save</button>
+            <label class="btn btn-sm" style="cursor:pointer">↑ Load<input type="file" id="btn-crew-load" accept=".json" style="display:none"></label>
+            <span id="crew-save-warn" style="display:none;color:var(--red);font-size:0.72rem">⚠ No captain set — star a crew member first.</span>
+            <span class="text-muted">Skill 1–6. Higher = better odds.</span>
+          </div>
+        </div>
+
+        <!-- Cargo Manifest -->
+        <div id="tab-cargo" class="tab-pane">
+          <div id="cargo-list" class="scroll-area" style="max-height:280px;margin-bottom:10px"></div>
+          <div class="flex-gap" style="align-items:center">
+            <input id="cargo-add-item" class="cs-input" placeholder="Item name" style="flex:1">
+            <button class="btn btn-primary btn-sm" id="btn-cargo-add">+ Add</button>
+          </div>
+        </div>
+
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     PAGE 3 — OTHER (end)
+     ═══════════════════════════════════════════════════════════════ -->
+
+<!-- ═══════════════════════════════════════════════════════════════
+     PAGE 4 — ORACLE
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="page-oracle" class="page">
+  <div class="app-layout" style="grid-template-columns:1fr 1fr">
+
+    <!-- LEFT: Yes/No Oracle + Chaos Factor -->
+    <div class="col-left">
+
+      <!-- Yes / No Oracle -->
+      <div class="panel">
+        <div class="panel-header"><h2>🎲 Yes / No Oracle</h2></div>
+        <div class="panel-body">
+          <div class="flex-gap" style="margin-bottom:8px">
+            <button class="btn btn-sm oracle-likely-btn active" data-likely="unlikely">Unlikely</button>
+            <button class="btn btn-sm oracle-likely-btn" data-likely="neutral">Neutral</button>
+            <button class="btn btn-sm oracle-likely-btn" data-likely="likely">Likely</button>
+          </div>
+          <button class="btn btn-primary" id="btn-oracle-yn">Roll Oracle</button>
+          <div id="oracle-yn-result" class="result-card" style="display:none;margin-top:8px"></div>
+        </div>
+      </div>
+
+      <!-- NPC / Contact Reaction -->
+      <div class="panel">
+        <div class="panel-header"><h2>🤝 NPC Reaction</h2></div>
+        <div class="panel-body">
+          <div class="flex-gap" style="margin-bottom:8px;align-items:center;flex-wrap:wrap">
+            <label class="cs-label" style="flex-direction:row;align-items:center;gap:6px;font-size:0.75rem">Charisma mod:
+              <select class="cs-input" id="oracle-cha-mod" style="width:auto">
+                <option value="-3">−3</option><option value="-2">−2</option><option value="-1">−1</option>
+                <option value="0" selected>0</option>
+                <option value="1">+1</option><option value="2">+2</option><option value="3">+3</option>
+              </select>
+            </label>
+            <label class="cs-label" style="flex-direction:row;align-items:center;gap:6px;font-size:0.75rem">
+              <input type="checkbox" id="oracle-rep-bonus"> Known rep +1
+            </label>
+            <label class="cs-label" style="flex-direction:row;align-items:center;gap:6px;font-size:0.75rem">
+              <input type="checkbox" id="oracle-hostile-mod"> Hostile situation −2
+            </label>
+          </div>
+          <button class="btn btn-primary" id="btn-oracle-reaction">Roll Reaction</button>
+          <div id="oracle-reaction-result" class="result-card" style="display:none;margin-top:8px"></div>
+        </div>
+      </div>
+
+      <!-- Chaos Factor -->
+      <div class="panel">
+        <div class="panel-header"><h2>⚡ Chaos Factor</h2></div>
+        <div class="panel-body">
+          <div class="flex-gap" style="align-items:center;margin-bottom:8px">
+            <button class="btn btn-sm" onclick="oracleChaosAdj(-1)">−</button>
+            <span id="oracle-chaos-val" style="font-size:2rem;font-family:monospace;min-width:2ch;text-align:center">5</span>
+            <button class="btn btn-sm" onclick="oracleChaosAdj(1)">+</button>
+            <span class="text-muted" style="font-size:0.72rem">1–9</span>
+          </div>
+          <button class="btn btn-primary" id="btn-oracle-chaos">Roll Interrupt</button>
+          <div id="oracle-chaos-result" class="result-card" style="display:none;margin-top:8px"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Scene + Atmosphere + Motivation -->
+    <div class="col-right">
+
+      <!-- Scene Roll -->
+      <div class="panel">
+        <div class="panel-header"><h2>🌌 Scene Roll</h2></div>
+        <div class="panel-body">
+          <button class="btn btn-primary" id="btn-oracle-scene">Roll Scene</button>
+          <div id="oracle-scene-result" class="result-card" style="display:none;margin-top:8px"></div>
+        </div>
+      </div>
+
+      <!-- Atmosphere -->
+      <div class="panel">
+        <div class="panel-header"><h2>🎭 Atmosphere</h2></div>
+        <div class="panel-body">
+          <button class="btn btn-primary" id="btn-oracle-atmo">Roll Atmosphere</button>
+          <div id="oracle-atmo-result" class="result-card" style="display:none;margin-top:8px"></div>
+        </div>
+      </div>
+
+      <!-- NPC Motivation -->
+      <div class="panel">
+        <div class="panel-header"><h2>🧠 NPC Motivation</h2></div>
+        <div class="panel-body">
+          <button class="btn btn-primary" id="btn-oracle-motiv">Roll Motivation</button>
+          <div id="oracle-motiv-result" class="result-card" style="display:none;margin-top:8px"></div>
+        </div>
+      </div>
+
+      <!-- Complication -->
+      <div class="panel">
+        <div class="panel-header"><h2>💥 Complication</h2></div>
+        <div class="panel-body">
+          <button class="btn btn-primary" id="btn-oracle-comp">Roll Complication</button>
+          <div id="oracle-comp-result" class="result-card" style="display:none;margin-top:8px"></div>
+        </div>
+      </div>
+
+      <!-- Phrase Generator -->
+      <div class="panel">
+        <div class="panel-header"><h2>💬 Phrase Generator</h2></div>
+        <div class="panel-body">
+          <p class="text-muted" style="font-size:0.72rem;margin-bottom:8px">verb + adjective + noun — use as a prompt or situation seed</p>
+          <button class="btn btn-primary" id="btn-oracle-phrase">Generate Phrase</button>
+          <div id="oracle-phrase-result" class="result-card" style="display:none;margin-top:8px;font-size:1rem"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script src="static/script.js"></script>
+<script src="static/saveload.js"></script>
+<script src="static/oracle.js"></script>
+
+</body>
+</html>

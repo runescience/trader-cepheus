@@ -1,0 +1,361 @@
+## Free Trader Joe — Session Update / AI Handoff
+## Written by: Amazon Q (sessions 1–3)
+## Date: updated after Phase 1 + Phase 2
+
+---
+
+## What This Project Is
+
+Free Trader Joe (FTJ) is a solo/small-group sci-fi tabletop RPG companion tool — a browser-based
+single-page app with no build step, no framework, no server. Open index.html directly in a browser.
+
+It is a sibling project to `/home/joel_siragher/proj/forbiddenlands/` which is a fantasy RPG
+companion built with the same architecture. FTJ reuses the same patterns, CSS structure, and JS
+conventions from that project but with a sci-fi/space-trader theme.
+
+NOTE: The CSS palette was updated in session 2 to match forbiddenlands exactly — warm parchment/ink/
+gold/red with Georgia serif, replacing the original blue-steel Courier New palette. The session-update
+text below still references the old palette in the "Relationship" section — treat the actual style.css
+as the source of truth.
+
+---
+
+## File Structure
+
+/home/joel_siragher/proj/free-trader-joe/
+  index.html          — single HTML file, all markup, wires up script at bottom
+  static/
+    style.css         — all styles, no framework
+    script.js         — all logic, vanilla JS, no modules
+
+No package.json, no build tool, no dependencies. Serve with any static file server or open directly.
+
+---
+
+## Architecture Conventions (inherited from forbiddenlands)
+
+- CSS custom properties on :root — --parchment, --ink, --gold, --border, --muted, --panel, --panel-border
+  FTJ now uses the same warm parchment palette as forbiddenlands (updated session 2).
+- Font: Georgia, serif throughout (updated session 2 — was Courier New).
+- .panel / .panel-header / .panel-body — standard card container.
+- .btn / .btn-primary / .btn-sm — button variants.
+- .btn-thread — purple variant, opens thread quick-add form.
+- .result-card — output display block with .label / .value / .sub children.
+- .roll-badge — inline colored pill showing a dice roll number.
+- .terrain-table — reference tables (thead/tbody, striped rows).
+- .tabs / .tab-btn / .tab-pane — inner tab switching within a panel.
+- .top-nav / .top-nav-btn — top-level page navigation.
+- .page / .page.active — page visibility toggling.
+- .log-waterfall / .log-entry / .log-time / .log-text — session log display.
+- .qd-slot / .qd-done / .qd-current / .qd-future — watch tracker slots.
+- .rt-block / .rt-label / .rt-controls / .rt-val / .rt-warn — supply tracker blocks.
+- .thread-card / .thread-badge / .thread-notes / .thread-actions — thread tracker cards.
+- .thread-active / .thread-escalating / .thread-crisis / .thread-resolved — status badge colours.
+
+Tab switching (both top-level and inner) is handled by event delegation in script.js — no per-button
+listeners needed. First inner tab in each panel is auto-activated on DOMContentLoaded.
+
+localStorage keys are all prefixed "ftj:" to avoid collisions with the forbiddenlands app.
+
+---
+
+## What Was Built
+
+### Session 1 — Initial Scaffold
+
+#### Tab 1 — Ship / Play (two-column layout)
+
+LEFT COLUMN:
+
+1. Watch Tracker
+   - 4 slots: Watch 1 / Watch 2 / Watch 3 / Watch 4
+   - Action selector: Travel/Jump | Explore/Scan | Trade | Repair | Rest/Standby
+   - "Advance Watch" button calls qdAdvance() — resolves the action, logs result,
+     auto-consumes supplies on Travel, calls rollSectorDiscover() on Explore.
+   - "Reset Day" resets to Day 1 Watch 1.
+   - State persists to localStorage key "ftj:qd" as { day: number, qd: 0-3 }.
+
+2. Ship Supplies
+   - Three counters: Fuel / Rations / Credits
+   - ±buttons call supplyAdjust(key, delta). Credits steps by 100, others by 1.
+   - Low warning (⚠ Low!) appears when Fuel or Rations <= 2.
+   - Travel watch auto-calls supplyConsume() which decrements fuel -1 and rations -1.
+   - State persists to localStorage key "ftj:supply" as { fuel, rations, credits }.
+
+3. Travel Rolls panel (3 inner tabs)
+   - Sector Scan tab: Roll D66 button → rollSectorDiscover() → rich result card (see Phase 1).
+   - Reaction tab: Roll D66 button → FTJ_REACTION lookup → result card + reference table.
+   - Mishap tab: Roll D6 button → FTJ_MISHAPS[roll-1] → result card.
+     Reference table populated dynamically from FTJ_MISHAPS on DOMContentLoaded.
+
+RIGHT COLUMN:
+
+4. Sector Hex Map
+   - 10 columns × 12 rows of flat-top hexes drawn on <canvas id="hex-canvas">.
+   - Right-click any hex → context menu: 6 color options, label input, sector scan roll, clear.
+   - Left-click a marked hex with events → shows journal panel below map.
+   - Hex notes persist to localStorage key "ftj:hexnotes" as { "col,row": { color, note, events[] } }.
+   - events[] is an array of { ts, text } appended on every hexUpdateNote() call.
+   - Color legend rendered dynamically below canvas from HEX_COLORS array.
+   - "Roll D66" button in panel header rolls and displays a raw D66 number (no lookup).
+   - "Clear All" button wipes all hex notes after confirm().
+
+#### Tab 2 — Log
+   - Session log list, newest-first, max 200 entries.
+   - Persists to localStorage key "ftj:log" as array of { ts, text }.
+   - logEvent(text) is the global function — call from anywhere to append an entry.
+   - "Clear" button wipes log after confirm().
+
+#### Tab 3 — Other
+   - Placeholder panel only.
+
+---
+
+### Session 2 — Phase 1: rollSectorDiscover Enrichment
+
+rollSectorDiscover() was fully rewritten to match the forbiddenlands rollHexDiscover() pattern.
+It now branches on the D66 roll band and generates sub-rolls + rich result cards for each outcome.
+
+#### Band breakdown:
+
+11–24  Empty Space
+  - Logs cleanly. Renders a + Thread button.
+
+25–34  Signal / Contact
+  - d6 → FTJ_SIGNAL_TYPE (6 entries): Distress Beacon, Encrypted Transmission, Ghost Transponder,
+    Pirate Lure, Nav Beacon, Alien Origin. Each has .what and .detail fields.
+  - d6 → FTJ_SIGNAL_URGENCY (6 entries): Ancient → Old → Recent → Fresh → Live → Looping.
+  - Renders full result card + + Thread button pre-filled with type + urgency.
+
+35–44  Hazard
+  - d6 → FTJ_HAZARD_TYPE (6 entries): Debris Field, Ion Storm, Gravity Anomaly, Sensor Ghost,
+    Mine Cluster, Radiation Burst.
+  - d6 → severity string: Avoidable / Threatening / Severe / Critical (bands: 1-2 / 3-4 / 5 / 6).
+  - Renders full result card + + Thread button pre-filled with type + severity.
+
+45–54  Encounter
+  - d6 → FTJ_VESSEL_TYPE (6 entries): System Patrol, Pirate Raider, Free Merchant, Refugee Ship,
+    Bounty Hunter, Military Warship. Each has .type and .detail fields.
+  - d6 → FTJ_VESSEL_MOTIVE (6 entries): Fleeing, Hunting, Lost, Trading, Patrolling, Stranded.
+  - Renders vessel card + motive card + inline "Roll Reaction" button (calls reactionHTML(),
+    replaces itself with the result — same pattern as forbiddenlands).
+  - + Thread button pre-filled with vessel type + motive.
+
+55–66  Discovery
+  - d6 → FTJ_DISCOVERY_TYPE (6 entries): Derelict Ship, Uncharted Station, Alien Artifact,
+    Jump Point, Abandoned Colony, Black Site. Each has .type and .detail fields.
+  - Renders result card + "Generate [type]" button (placeholder alert — Phase 3 will wire this
+    to the Derelict Generator).
+  - + Thread button pre-filled with discovery type + detail.
+
+#### Auto-color fix
+  Roll bands now map to HEX_COLORS palette values:
+    11–24 Empty Space    → #22c55e (Cleared / Safe green)
+    25–34 Signal         → #a855f7 (Anomaly / Signal purple)
+    35–44 Hazard         → #f97316 (Derelict / Wreck orange)
+    45–54 Encounter      → #ef4444 (Hostile / Danger red)
+    55–66 Discovery      → #fbbf24 (Trade Route gold)
+
+#### reactionHTML() helper
+  Extracted as a standalone function returning an HTML string. Called by the inline Reaction
+  button in the Encounter branch (this.outerHTML = reactionHTML() pattern). Also used by the
+  standalone Reaction tab button.
+
+#### qdAdvance() explore branch
+  Now delegates to rollSectorDiscover() instead of duplicating the flat lookup inline.
+
+---
+
+### Session 3 — Phase 2: Thread Tracker
+
+#### Sector label tracking (added same session, pre-Phase 3)
+
+  activeHexKey    — module-level variable, set on right-click or context menu roll
+  hexLabel(key)   — converts "col,row" key to "Sector CCCC" display string (e.g. "Sector 0406")
+  setActiveHex(key) — sets activeHexKey + updates #hex-active-label span in map panel header
+
+  🗺 Sector Map panel header now shows active sector in gold next to the title.
+  All logEvent calls inside rollSectorDiscover prefixed with sector tag when a hex is active.
+  threadAdd logEvent also prefixed with sector tag.
+  renderDerelict logEvent also prefixed with sector tag.
+
+#### Thread Tracker (script.js)
+
+New section added before the Tables block. localStorage key: "ftj:threads".
+Data format: array of { id: Date.now(), name, desc, status, notes }.
+
+Functions:
+  threadBtn(name, desc)         — returns HTML for a purple + Thread button that calls openThreadForm()
+  openThreadForm(name, desc)    — populates and shows #thread-quick-form, scrolls into view
+  threadAdd(name, desc, status) — prepends new thread, saves, re-renders, logs event
+  threadSetStatus(id, status)   — updates status field, saves, re-renders
+  threadSetNotes(id, notes)     — updates notes field, saves (no re-render — textarea is live)
+  threadRemove(id)              — removes thread by id, saves, re-renders
+  renderThreads()               — renders active threads first, resolved below a divider
+
+Thread statuses: active / escalating / crisis / resolved
+Each card renders: name, status badge, desc (italic), status dropdown, delete button, notes textarea.
+Resolved threads are faded (opacity 0.55) and grouped below a divider.
+"Clear Resolved" button removes all resolved threads.
+
+threadBtn() is wired into all 5 rollSectorDiscover() branches:
+  - Empty Space    → generic thread
+  - Signal         → pre-filled with signal type + urgency
+  - Hazard         → pre-filled with hazard type + severity
+  - Encounter      → pre-filled with vessel type + motive (alongside Reaction button)
+  - Discovery      → pre-filled with discovery type + detail (alongside Generate button)
+
+#### Tab 2 — Log page (index.html)
+  Changed from single-column to two-column layout:
+    Left:  Session Log (unchanged)
+    Right: Plot Threads panel
+      - Quick-add form (#thread-quick-form): hidden by default, shown by threadBtn clicks.
+        Has name input, desc input, Add Thread + Cancel buttons.
+      - Manual add: name input + "+ Add" button for adding threads without a roll.
+      - Thread list: #ftj-thread-list, scroll-area, max-height 520px.
+
+#### style.css additions
+  .btn-thread, .thread-card, .thread-faded, .thread-header, .thread-name, .thread-badge,
+  .thread-active, .thread-escalating, .thread-resolved, .thread-crisis,
+  .thread-desc, .thread-actions, .thread-delete, .thread-notes, .thread-resolved-group
+
+---
+
+## Tables Defined in script.js
+
+FTJ_SECTOR_DISCOVER — D66 table, 5 bands (11-24 / 25-34 / 35-44 / 45-54 / 55-66)
+FTJ_SIGNAL_TYPE     — D6 array, 6 entries, each { what, detail }
+FTJ_SIGNAL_URGENCY  — D6 array, 6 strings
+FTJ_HAZARD_TYPE     — D6 array, 6 strings
+FTJ_VESSEL_TYPE     — D6 array, 6 entries, each { type, detail }
+FTJ_VESSEL_MOTIVE   — D6 array, 6 strings
+FTJ_DISCOVERY_TYPE  — D6 array, 6 entries, each { type, detail }
+FTJ_MISHAPS         — D6 array, 6 strings
+FTJ_REACTION        — D66 table, 6 bands (Hostile → Helpful)
+
+All D66 tables: array of [minRoll, maxRoll, "Name", "Detail"]
+All D6 tables: array of strings or objects, index = roll - 1
+
+---
+
+## Key Functions in script.js
+
+d6(), d66(), pick(arr)              — dice utilities
+lookupD66(table, roll)              — finds matching band in a D66 table
+
+logEvent(text)                      — appends to session log + re-renders
+renderLog()                         — renders ftj-log-list from sessionLog array
+
+qdLoad/qdSave/qdRender              — watch tracker state management
+qdAdvance()                         — resolves current watch action, advances state
+
+supplyLoad/supplySave/supplyRender  — supply state management
+supplyAdjust(key, delta)            — mutates one supply counter
+supplyConsume()                     — decrements fuel -1 and rations -1 (called by Travel)
+
+hexCenter(col, row)                 — returns [x, y] canvas coords for a hex
+hexAt(mx, my)                       — returns [col, row] for nearest hex to canvas point
+hexRender()                         — redraws entire hex canvas
+hexUpdateNote(key, patch)           — merges patch into hexNotes[key], appends event, saves, redraws
+hexClear(key)                       — deletes hexNotes[key], saves, redraws
+rollSectorDiscover(hexKey?)         — rolls D66, branches on band, shows rich result card,
+                                      optionally colors hex on map
+reactionHTML()                      — rolls D66 reaction, returns HTML string (used inline + standalone)
+initHexMap()                        — sets up canvas, context menu, event listeners, legend
+
+threadBtn(name, desc)               — returns + Thread button HTML
+openThreadForm(name, desc)          — shows quick-add form pre-filled
+threadAdd(name, desc, status)       — adds thread, saves, re-renders
+threadSetStatus(id, status)         — updates thread status
+threadSetNotes(id, notes)           — updates thread notes
+threadRemove(id)                    — removes thread
+renderThreads()                     — renders thread list
+
+hexLabel(key)                       — converts "col,row" to "Sector CCCC" string
+setActiveHex(key)                   — sets activeHexKey, updates #hex-active-label
+
+generateDerelict(type)              — generates cause/condition/crew fate/sections
+renderDerelict(data)                — renders full derelict output to #derelict-output
+generateAndShowDerelict(type?)      — entry point, navigates to Page 3
+
+---
+
+## Roadmap Status
+
+Phase 1 — DONE (rollSectorDiscover enrichment + auto-color fix)
+Phase 2 — DONE (Thread Tracker + threadBtn wired into all roll branches)
+Phase 3 — DONE: Derelict Generator
+  - Discovery "Generate [type]" button calls generateAndShowDerelict(type), navigates to Page 3.
+  - Manual generate also available on Page 3 via type dropdown + Generate button.
+  - Tables: DERELICT_CAUSE (6), DERELICT_CONDITION (6), DERELICT_SECTIONS (8),
+    DERELICT_HAZARD (8), DERELICT_LOOT (8), DERELICT_CREW_FATE (6).
+  - generateDerelict(type) — picks cause, condition, crew fate, selects 3–9 random sections,
+    each with ~55% hazard chance and ~50% loot chance.
+  - renderDerelict(data) — renders type/condition/cause/crew fate cards, section cards with
+    hazard (red badge) and loot (gold badge), + Thread button, logs with sector tag.
+  - generateAndShowDerelict(type) — entry point from both Discovery branch and Page 3 button.
+  - Page 3 (Other) rebuilt as two-column: Derelict Generator + Ship & Crew placeholder (Phase 4).
+
+Phase 4 — DONE: Ship & Crew
+  - Ship stat block: name, hull (cur/max with ±), drive, weapons, cargo capacity.
+    Persists to ftj:ship. Hull warn at <=3. Repair watch now adjusts hull +1 on success.
+  - Crew roster: name, role (Captain/Pilot/Engineer/Medic/Gunner/Trader), skill 1-6.
+    Persists to ftj:crew. crewSkillFor(action) maps role to watch action.
+    Skill wired into qdAdvance: travel (Pilot/Captain), repair (Engineer), trade (Trader).
+    Formula: threshold = 0.5 - skill * 0.06 (skill 6 = ~14% fail, skill 1 = ~44% fail).
+  - Cargo manifest: item, qty, buy price, sell price, running total.
+    Persists to ftj:cargo. cargoTotalValue() feeds 10% bonus into trade outcomes.
+    Trade credits now auto-added to supply credits on success.
+  - Ship & Crew panel on Page 3 (Other): tabbed Ship / Crew / Cargo.
+  - Party / Crew Roster page (Page 4 — Crew tab in top nav):
+    3-column × 2-row card grid (.party-grid-3col), responsive to 2-col then 1-col.
+    Add member: name, role/profession, skill inputs + Add button.
+    Remove: ✕ button on each card.
+    Save party: downloads ftj-party.json.
+    Restore party: file input loads JSON array back into partyMembers.
+    Persists to ftj:party.
+
+Phase 5 — TODO: Polish
+  - Credits free-entry input (currently steps by 100 only)
+  - Sector type selector on hex map (nebula / asteroid belt / deep space colour schemes)
+
+---
+
+## Known Simplifications
+
+- Skill checks in qdAdvance() use a flat 65% pass rate (Math.random() > 0.35).
+  No actual crew skill values exist yet — Phase 4 will fix this.
+
+- Credits counter steps by 100 — Phase 5 will add free-entry input.
+
+- Discovery "Generate" button is a placeholder alert — Phase 3 will wire it up.
+
+- Tab 3 (Other) is still an empty placeholder panel.
+
+---
+
+## Relationship to forbiddenlands Project
+
+The forbiddenlands project at /home/joel_siragher/proj/forbiddenlands/ is the reference
+implementation. When in doubt about how something should work, look there first.
+
+Key differences in FTJ vs forbiddenlands:
+  - Palette: now identical (parchment/ink/gold/red) — updated session 2
+  - Font: now identical (Georgia serif) — updated session 2
+  - QD slot names: Watch 1-4 vs Morning/Day/Evening/Night
+  - Supply keys: fuel/rations/credits vs rations/torches/water
+  - Hex colors: space-themed (Station, Hostile, Derelict, Anomaly, Trade Route, Cleared)
+                vs land-themed (Village, Dungeon, Castle, Omen, POI, Safe)
+  - No character sheet tab (Tab 3 Other is the placeholder for ship/crew data)
+  - No party system yet
+  - Thread tracker uses "ftj:threads" key vs forbiddenlands "fl:threads"
+
+---
+
+## How to Run
+
+  cd /home/joel_siragher/proj/free-trader-joe
+  python3 -m http.server 8080
+  # open http://localhost:8080
+
+Or open index.html directly in a browser (all localStorage, no fetch calls).
