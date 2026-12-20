@@ -1,0 +1,256 @@
+{
+  "ftj:qd": {
+    "day": 1,
+    "qd": 3
+  },
+  "ftj:supply": {
+    "fuel": 7,
+    "rations": 7,
+    "credits": 500
+  },
+  "ftj:hexnotes": {
+    "0,0": {
+      "events": [
+        {
+          "ts": "7:17:12 AM",
+          "text": "Marked"
+        }
+      ],
+      "color": "#3b82f6"
+    },
+    "1,0": {
+      "events": [
+        {
+          "ts": "7:17:16 AM",
+          "text": "Empty Spac"
+        }
+      ],
+      "color": "#22c55e",
+      "note": "Empty Spac"
+    },
+    "2,1": {
+      "events": [
+        {
+          "ts": "7:17:27 AM",
+          "text": "Empty Spac"
+        }
+      ],
+      "color": "#22c55e",
+      "note": "Empty Spac"
+    },
+    "1,1": {
+      "events": [
+        {
+          "ts": "7:17:32 AM",
+          "text": "Discovery"
+        },
+        {
+          "ts": "7:21:37 AM",
+          "text": "Encounter"
+        }
+      ],
+      "color": "#ef4444",
+      "note": "Encounter"
+    }
+  },
+  "ftj:log": [
+    {
+      "ts": "7:22:05 AM",
+      "text": "QD Day 1 Watch 3: repair"
+    },
+    {
+      "ts": "7:21:46 AM",
+      "text": "QD Day 1 Watch 2: repair"
+    },
+    {
+      "ts": "7:21:37 AM",
+      "text": "QD Day 1 Watch 1: explore"
+    },
+    {
+      "ts": "7:21:37 AM",
+      "text": "Sector 0202 Sector Scan [51] → Encounter: System Patrol — Lost — navigation failure, looking for a fix"
+    },
+    {
+      "ts": "7:21:23 AM",
+      "text": "QD Day 1 Watch 3: travel"
+    },
+    {
+      "ts": "7:21:12 AM",
+      "text": "QD Day 1 Watch 2: travel"
+    },
+    {
+      "ts": "7:21:07 AM",
+      "text": "QD Day 1 Watch 1: travel"
+    },
+    {
+      "ts": "7:20:38 AM",
+      "text": "Sector 0202 Thread added: Serious thread"
+    },
+    {
+      "ts": "7:19:07 AM",
+      "text": "Sector 0202 Thread added: Uncharted Station"
+    },
+    {
+      "ts": "7:18:50 AM",
+      "text": "Cargo: Spare parts added to hold"
+    },
+    {
+      "ts": "7:18:49 AM",
+      "text": "Cargo: EVA Suit added to hold"
+    },
+    {
+      "ts": "7:17:51 AM",
+      "text": "Default crew added"
+    },
+    {
+      "ts": "7:17:42 AM",
+      "text": "Sector 0202 Derelict generated: Uncharted Station — Partially crushed"
+    },
+    {
+      "ts": "7:17:32 AM",
+      "text": "Sector 0202 Sector Scan [64] → Discovery (d6=2): Uncharted Station"
+    },
+    {
+      "ts": "7:17:27 AM",
+      "text": "Sector 0302 Sector Scan [12] → Empty Space: Void, debris field, or faint background radiation — nothing of note"
+    },
+    {
+      "ts": "7:17:16 AM",
+      "text": "Sector 0201 Sector Scan [21] → Empty Space: Void, debris field, or faint background radiation — nothing of note"
+    }
+  ],
+  "ftj:threads": [
+    {
+      "id": 1797423547653,
+      "name": "Uncharted Station",
+      "desc": "Partially crushed",
+      "status": "active",
+      "notes": "0202. ",
+      "derelictId": 1797423462262,
+      "hexKey": null
+    }
+  ],
+  "ftj:ship": {
+    "name": "Selma's Wish",
+    "hull": 11,
+    "hullMax": 10,
+    "drive": 3,
+    "weapons": 1,
+    "cargo": 20
+  },
+  "ftj:crew": [
+    {
+      "id": 1797423471036.0042,
+      "name": "Dimara 1st trip",
+      "role": "Captain",
+      "skill": 4,
+      "captain": true
+    },
+    {
+      "id": 1797423471036.638,
+      "name": "Sable",
+      "role": "Pilot",
+      "skill": 3,
+      "captain": false
+    },
+    {
+      "id": 1797423471036.964,
+      "name": "Rook",
+      "role": "Engineer",
+      "skill": 3,
+      "captain": false
+    },
+    {
+      "id": 1797423471036.858,
+      "name": "Voss",
+      "role": "Medic",
+      "skill": 3,
+      "captain": false
+    },
+    {
+      "id": 1797423471036.5723,
+      "name": "Dex",
+      "role": "Gunner",
+      "skill": 3,
+      "captain": false
+    },
+    {
+      "id": 1797423471036.6895,
+      "name": "Orin",
+      "role": "Trader",
+      "skill": 3,
+      "captain": false
+    }
+  ],
+  "ftj:cargo": [
+    {
+      "id": 1797423529169,
+      "item": "EVA Suit",
+      "qty": 1,
+      "buyPrice": 0,
+      "sellPrice": 0
+    },
+    {
+      "id": 1797423530454,
+      "item": "Spare parts",
+      "qty": 1,
+      "buyPrice": 0,
+      "sellPrice": 0
+    }
+  ],
+  "ftj:derelicts": [
+    {
+      "id": 1797423462262,
+      "ts": "12/16/2026, 7:17:42 AM",
+      "sector": "Sector 0202",
+      "data": {
+        "type": "Uncharted Station",
+        "cause": "Mutiny — internal conflict, some crew may remain",
+        "condition": "Partially crushed — collision or gravity damage",
+        "crewFate": "Escaped in pods — pods still docked, empty",
+        "sections": [
+          {
+            "name": "Airlock / Docking",
+            "detail": "EVA suits, docking clamps, external access",
+            "hazard": null,
+            "loot": {
+              "item": "EVA Suit",
+              "value": "vacuum protection"
+            }
+          },
+          {
+            "name": "Cargo Hold",
+            "detail": "Freight containers, manifest terminal",
+            "hazard": null,
+            "loot": {
+              "item": "Spare parts",
+              "value": "hull stress −1"
+            }
+          },
+          {
+            "name": "Med Bay",
+            "detail": "Supplies, cryo pods, medical records",
+            "hazard": "Biological contamination — suits required",
+            "loot": null
+          },
+          {
+            "name": "Armory",
+            "detail": "Weapons locker, security station, sealed vault",
+            "hazard": null,
+            "loot": {
+              "item": "Ballistic Jacket + Combat Rifle",
+              "value": "d6×100 credits or keep"
+            }
+          },
+          {
+            "name": "Bridge / Command",
+            "detail": "Navigation console, captain's log, comms array",
+            "hazard": "Biological contamination — suits required",
+            "loot": null
+          }
+        ]
+      }
+    }
+  ],
+  "ftj:activehex": "1,1"
+}
