@@ -1,0 +1,232 @@
+Free Trader Joe — Manual Test Sheet
+Phases 1–5
+================================================================================
+
+HOW TO RUN
+  cd /home/joel_siragher/proj/free-trader-joe
+  python3 -m http.server 8080
+  open http://localhost:8080
+
+Open DevTools console (F12) to catch JS errors while testing.
+Clear localStorage between full runs: DevTools → Application → Local Storage → clear all ftj: keys.
+
+================================================================================
+PHASE 1 — rollSectorDiscover Enrichment
+================================================================================
+
+TAB: Ship / Play → Travel Rolls → Sector Scan
+
+[ ] Click "Roll D66 Sector Scan" repeatedly until you hit each band at least once.
+    Confirm each band produces the correct output:
+
+    Band 11–24  Empty Space
+      [ ] Result card shows roll badge + "Empty Space" heading + detail text
+      [ ] A purple "+ Thread" button appears
+      [ ] Hex map does NOT auto-color (no hex is active)
+      [ ] Log entry reads: "Sector Scan [XX] → Empty Space: …"
+
+    Band 25–34  Signal / Contact
+      [ ] Shows Signal Type card with d6 roll badge + what + detail
+      [ ] Shows Urgency with d6 roll badge + urgency string
+      [ ] "+ Thread" button pre-filled with signal type + urgency
+      [ ] Log: "Sector Scan [XX] → Signal: <type> — <urgency>"
+
+    Band 35–44  Hazard
+      [ ] Shows Hazard Type card with d6 roll badge
+      [ ] Shows Severity card with d6 roll badge + severity string
+      [ ] "+ Thread" button pre-filled with hazard + severity
+      [ ] Log: "Sector Scan [XX] → Hazard (d6=X): <type> — <severity>"
+
+    Band 45–54  Encounter
+      [ ] Shows Vessel card (type + detail) and Motive card, each with d6 badge
+      [ ] "Roll Reaction" button present — click it
+          [ ] Reaction result replaces the button inline (roll badge + name + detail)
+          [ ] Log entry for the reaction appears
+      [ ] "+ Thread" button pre-filled with vessel + motive
+      [ ] Log: "Sector Scan [XX] → Encounter: <vessel> — <motive>"
+
+    Band 55–66  Discovery
+      [ ] Shows Discovery Type card with d6 badge + type + detail
+      [ ] "Generate <type>" button present
+          [ ] Clicking it navigates to Tab 3 (Other) and renders a derelict
+      [ ] "+ Thread" button pre-filled with discovery type + detail
+      [ ] Log: "Sector Scan [XX] → Discovery (d6=X): <type>"
+
+Auto-color test:
+  [ ] Right-click a hex → "Roll Sector Scan"
+      [ ] Hex gets colored according to band:
+          Empty Space  → green  (#22c55e)
+          Signal       → purple (#a855f7)
+          Hazard       → orange (#f97316)
+          Encounter    → red    (#ef4444)
+          Discovery    → gold   (#fbbf24)
+      [ ] Hex label updates to first 10 chars of result name
+      [ ] Active sector label appears in gold next to "Sector Map" header
+
+================================================================================
+PHASE 2 — Thread Tracker
+================================================================================
+
+TAB: Log (right column — Plot Threads)
+
+[ ] Page loads with "No threads yet" message
+[ ] Manual add: type a name in the input, click "+ Add"
+    [ ] Thread card appears with status badge "Active" (blue)
+    [ ] Log entry: "Thread added: <name>"
+
+[ ] From a Sector Scan result, click a "+ Thread" button
+    [ ] Quick-add form slides open on the Log page (or scrolls into view)
+    [ ] Name and detail fields are pre-filled
+    [ ] Click "Add Thread" → thread appears, form hides
+    [ ] Click a "+ Thread" then "Cancel" → form hides, no thread added
+
+[ ] On a thread card:
+    [ ] Change status dropdown → badge color updates:
+        Active      → blue
+        Escalating  → amber
+        Crisis      → purple
+        Resolved    → green, card fades to 55% opacity
+    [ ] Type in the Notes textarea → notes persist after page reload
+    [ ] Click ✕ → thread removed
+
+[ ] Resolved threads:
+    [ ] Resolved cards appear below a "RESOLVED" divider
+    [ ] "Clear Resolved" button removes all resolved threads
+
+[ ] Reload page → all threads, statuses, and notes persist
+
+================================================================================
+PHASE 3 — Derelict Generator
+================================================================================
+
+TAB: Other → Derelict Generator (left column)
+
+[ ] Select a type from the dropdown (e.g. "Derelict Ship"), click "Generate"
+    [ ] Output renders: Type, Condition, Cause of Abandonment, Crew Fate cards
+    [ ] Sections list (3–9 sections) appears below a divider
+    [ ] Each section shows name + detail
+    [ ] Some sections have a red "Hazard" badge with hazard text (~55% chance)
+    [ ] Some sections have a gold "Loot" badge with item + value (~50% chance)
+    [ ] A purple "+ Thread" button appears at the top of the output
+    [ ] Log entry: "Derelict generated: <type> — <condition>"
+
+[ ] Generated derelict appears in the Saved list at the top of the panel
+    [ ] Shows type, condition, timestamp
+    [ ] "View" button re-renders that derelict in the output area
+    [ ] ✕ button removes it from the saved list
+
+[ ] From a Discovery roll (Phase 1), click "Generate <type>"
+    [ ] Navigates to Tab 3 automatically
+    [ ] Derelict renders with the correct type pre-selected
+
+[ ] "+ Thread" on a derelict output:
+    [ ] Opens quick-add form on Log page with name + condition pre-filled
+    [ ] After adding, thread card has a "View Derelict" button
+    [ ] Clicking "View Derelict" navigates to Tab 3 and re-renders that derelict
+
+[ ] Active sector tag:
+    [ ] Set an active hex (right-click → any action)
+    [ ] Generate a derelict → log entry prefixed with "Sector XXYY"
+    [ ] Saved derelict card shows sector badge in gold
+
+================================================================================
+PHASE 4 — Ship & Crew
+================================================================================
+
+TAB: Other → Ship & Crew (right column)
+
+-- Ship tab --
+[ ] Enter ship name → persists on reload
+[ ] Hull: click − and + buttons → value changes, "/" and max value visible
+[ ] Hull ≤ 3 → "⚠ Hull critical!" warning appears
+[ ] Edit Drive Rating, Weapons, Cargo Capacity → all persist on reload
+
+-- Crew tab --
+[ ] Add a crew member: name "Zara", role "Pilot", click "+ Add"
+    [ ] Card appears with name, role dropdown, skill input (default 3)
+    [ ] Log: "Crew added: Zara (Pilot)"
+[ ] Change skill to 5 → persists on reload
+[ ] Change role via dropdown → persists
+[ ] Edit name inline → persists
+[ ] ✕ removes crew member, log entry appears
+
+Skill wiring (Watch Tracker):
+[ ] Add a Pilot (skill 5). Go to Ship/Play, set action to "Travel / Jump", advance watch.
+    [ ] Result shows pilot's name and skill in the outcome line
+    [ ] Pass rate is higher than with no crew (flat 35% fail threshold vs skill-adjusted)
+[ ] Add a Trader (skill 6). Set action to "Trade", advance watch.
+    [ ] Trader name appears in result
+    [ ] On success, credits increase and log shows "+X credits"
+[ ] Add an Engineer (skill 4). Set action to "Repair", advance watch.
+    [ ] On success, hull +1 and result shows new hull value
+[ ] Remove all crew. Advance a Travel watch → no crew name in result, flat odds apply.
+
+-- Cargo tab --
+[ ] Click "+ Add" with item name "Spice" → row appears in table
+[ ] Edit Qty, Buy, Sell price → Value column updates (qty × sell)
+[ ] Total sell value in table footer updates
+[ ] ✕ removes row
+[ ] Cargo total value feeds into Trade watch bonus:
+    [ ] Add cargo with sell price > 0, do a Trade watch
+    [ ] On success, result shows "(incl. X cargo bonus)"
+
+-- Party tab --
+[ ] Add a party member: name, role, skill → card appears in 3-column grid
+[ ] "↓ Save" downloads ftj-party.json
+[ ] "↑ Load" re-imports that file and re-renders the grid
+[ ] ✕ removes a member
+
+================================================================================
+PHASE 5 — Polish
+================================================================================
+
+-- Credits free-entry input --
+[ ] Ship Supplies panel: Credits shows as a number input field (not a span)
+[ ] Click the field, type any number (e.g. 1337), press Tab/Enter
+    [ ] Value updates immediately
+    [ ] Persists on reload
+[ ] Type 0 → stays at 0, no negative
+[ ] Trade watch success → credits field updates to new value automatically
+[ ] Supply adjust (fuel/rations ±) does not affect credits field display
+
+-- Sector region selector --
+[ ] Above the hex map canvas, a "Region:" dropdown shows:
+    Deep Space / Nebula / Asteroid Belt
+[ ] Select "Nebula" → canvas gets a faint purple tint overlay
+[ ] Select "Asteroid Belt" → canvas gets a faint amber/brown tint overlay
+[ ] Select "Deep Space" → no tint, canvas background is plain
+[ ] Hex colors and labels still render correctly over the tint
+[ ] Switching region does not clear hex notes
+
+================================================================================
+CROSS-CUTTING CHECKS
+================================================================================
+
+Persistence (reload after each):
+[ ] Watch tracker day/watch state survives reload
+[ ] Supply values (fuel, rations, credits) survive reload
+[ ] Hex notes (color, label, events) survive reload
+[ ] Session log survives reload (newest-first, max 200)
+[ ] Threads (all fields) survive reload
+[ ] Ship stats survive reload
+[ ] Crew roster survives reload
+[ ] Cargo manifest survives reload
+
+localStorage keys present (DevTools → Application → Local Storage):
+  ftj:qd, ftj:supply, ftj:hexnotes, ftj:log, ftj:threads,
+  ftj:ship, ftj:crew, ftj:cargo, ftj:derelicts
+
+Tab navigation:
+[ ] Top nav buttons switch pages correctly, active state highlights
+[ ] Inner tabs (Travel Rolls, Ship & Crew) switch panes correctly
+[ ] First inner tab auto-activates on load
+
+Log:
+[ ] Every significant action produces a log entry
+[ ] Log entries are newest-first
+[ ] "Clear" wipes log after confirm, shows "No entries yet"
+[ ] Active sector prefix appears on log entries when a hex is selected
+
+================================================================================
+END OF TEST SHEET
+================================================================================
